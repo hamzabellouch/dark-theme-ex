@@ -1,0 +1,237 @@
+/* ========================================================
+   Dark Theme - Professional Eye-Comfort Engine
+   ======================================================== */
+
+/* 1. Base Dark Palette & Anti-Glare Inversion Filter */
+html.smart-dark-mode-on {
+  background-color: #121214 !important;
+  color-scheme: dark !important;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+  text-rendering: optimizeLegibility !important;
+  filter: invert(100%) hue-rotate(180deg) contrast(86%) brightness(96%) saturate(88%) sepia(8%) !important;
+}
+
+html.smart-dark-mode-on[data-dark-fallback-bg] {
+  background-color: #f1f1f1 !important;
+}
+
+/* 2. Media Restoration - Restores images/videos to true natural colors without dullness */
+html.smart-dark-mode-on img,
+html.smart-dark-mode-on video,
+html.smart-dark-mode-on iframe,
+html.smart-dark-mode-on canvas,
+html.smart-dark-mode-on embed,
+html.smart-dark-mode-on object,
+html.smart-dark-mode-on picture,
+html.smart-dark-mode-on [style*="background-image"]:empty,
+html.smart-dark-mode-on [style*="background: url"]:empty,
+html.smart-dark-mode-on [style*="background:url"]:empty {
+  filter: invert(100%) hue-rotate(180deg) contrast(116%) brightness(104%) saturate(114%) sepia(0%) !important;
+}
+
+/* 3. Prevent nested inversion on media items */
+html.smart-dark-mode-on img img,
+html.smart-dark-mode-on video video,
+html.smart-dark-mode-on [style*="background-image"] img,
+html.smart-dark-mode-on [style*="background-image"] video {
+  filter: none !important;
+}
+
+/* 4. Preserve Avatars, Emojis, and Badges */
+html.smart-dark-mode-on [class*="avatar"],
+html.smart-dark-mode-on [class*="emoji"],
+html.smart-dark-mode-on [role="img"] {
+  filter: invert(100%) hue-rotate(180deg) !important;
+}
+
+/* 5. Preserve Elements that were already dark (e.g. Code blocks, dark bars) */
+html.smart-dark-mode-on [data-dark-theme-preserve] {
+  filter: invert(100%) hue-rotate(180deg) !important;
+}
+
+/* 6. Soften Glowing Box Shadows & Text Shadows (Eliminates ugly white halos) */
+html.smart-dark-mode-on *:not([class*="fn-set"]):not([id*="smart-dark-mode"]) {
+  text-shadow: none !important;
+}
+
+/* 7. Native Dark Form Controls */
+html.smart-dark-mode-on input,
+html.smart-dark-mode-on textarea,
+html.smart-dark-mode-on select {
+  color-scheme: dark !important;
+}
+
+/* 8. Text Selection */
+html.smart-dark-mode-on ::selection {
+  background-color: #007aff !important;
+  color: #ffffff !important;
+}
+
+/* 9. Dark Scrollbars */
+html.smart-dark-mode-on ::-webkit-scrollbar {
+  width: 12px !important;
+  height: 12px !important;
+  background-color: #121214 !important;
+}
+html.smart-dark-mode-on ::-webkit-scrollbar-thumb {
+  background-color: #333336 !important;
+  border-radius: 6px !important;
+  border: 3px solid #121214 !important;
+}
+html.smart-dark-mode-on ::-webkit-scrollbar-thumb:hover {
+  background-color: #48484a !important;
+}
+
+/* 10. Modal Host Inversion Protection - Counter-inverts the Settings modal so it never looks inverted */
+html.smart-dark-mode-on #smart-dark-mode-modal-host {
+  filter: invert(100%) hue-rotate(180deg) contrast(116%) brightness(104%) saturate(114%) sepia(0%) !important;
+}
+
+/* ========================================================
+   Auto Mode (Follows System/Browser Scheme)
+   ======================================================== */
+@media (prefers-color-scheme: dark) {
+  html.smart-dark-mode-auto {
+    background-color: #121214 !important;
+    color-scheme: dark !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    text-rendering: optimizeLegibility !important;
+    filter: invert(100%) hue-rotate(180deg) contrast(86%) brightness(96%) saturate(88%) sepia(8%) !important;
+  }
+
+  html.smart-dark-mode-auto[data-dark-fallback-bg] {
+    background-color: #f1f1f1 !important;
+  }
+
+  html.smart-dark-mode-auto img,
+  html.smart-dark-mode-auto video,
+  html.smart-dark-mode-auto iframe,
+  html.smart-dark-mode-auto canvas,
+  html.smart-dark-mode-auto embed,
+  html.smart-dark-mode-auto object,
+  html.smart-dark-mode-auto picture,
+  html.smart-dark-mode-auto [style*="background-image"]:empty,
+  html.smart-dark-mode-auto [style*="background: url"]:empty,
+  html.smart-dark-mode-auto [style*="background:url"]:empty {
+    filter: invert(100%) hue-rotate(180deg) contrast(116%) brightness(104%) saturate(114%) sepia(0%) !important;
+  }
+
+  html.smart-dark-mode-auto img img,
+  html.smart-dark-mode-auto video video,
+  html.smart-dark-mode-auto [style*="background-image"] img,
+  html.smart-dark-mode-auto [style*="background-image"] video {
+    filter: none !important;
+  }
+
+  html.smart-dark-mode-auto [class*="avatar"],
+  html.smart-dark-mode-auto [class*="emoji"],
+  html.smart-dark-mode-auto [role="img"] {
+    filter: invert(100%) hue-rotate(180deg) !important;
+  }
+
+  html.smart-dark-mode-auto [data-dark-theme-preserve] {
+    filter: invert(100%) hue-rotate(180deg) !important;
+  }
+
+  html.smart-dark-mode-auto *:not([class*="fn-set"]):not([id*="smart-dark-mode"]) {
+    text-shadow: none !important;
+  }
+
+  html.smart-dark-mode-auto input,
+  html.smart-dark-mode-auto textarea,
+  html.smart-dark-mode-auto select {
+    color-scheme: dark !important;
+  }
+
+  html.smart-dark-mode-auto ::selection {
+    background-color: #007aff !important;
+    color: #ffffff !important;
+  }
+
+  html.smart-dark-mode-auto ::-webkit-scrollbar {
+    width: 12px !important;
+    height: 12px !important;
+    background-color: #121214 !important;
+  }
+  html.smart-dark-mode-auto ::-webkit-scrollbar-thumb {
+    background-color: #333336 !important;
+    border-radius: 6px !important;
+    border: 3px solid #121214 !important;
+  }
+  html.smart-dark-mode-auto ::-webkit-scrollbar-thumb:hover {
+    background-color: #48484a !important;
+  }
+
+  /* Counter-invert modal in auto dark mode */
+  html.smart-dark-mode-auto #smart-dark-mode-modal-host {
+    filter: invert(100%) hue-rotate(180deg) contrast(116%) brightness(104%) saturate(114%) sepia(0%) !important;
+  }
+}
+
+/* Smooth Visual Transition */
+html.smart-dark-mode-transition,
+html.smart-dark-mode-transition body {
+  transition: filter 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s ease !important;
+}
+
+/* ========================================================
+   Smart Light Mode (For Natively Dark-Only Websites)
+   ======================================================== */
+html.smart-light-mode-on {
+  background-color: #f8f9fa !important;
+  color-scheme: light !important;
+  -webkit-font-smoothing: antialiased !important;
+  text-rendering: optimizeLegibility !important;
+  filter: invert(100%) hue-rotate(180deg) contrast(90%) brightness(102%) !important;
+}
+
+html.smart-light-mode-on[data-dark-fallback-bg] {
+  background-color: #121214 !important;
+}
+
+html.smart-light-mode-on img,
+html.smart-light-mode-on video,
+html.smart-light-mode-on iframe,
+html.smart-light-mode-on canvas,
+html.smart-light-mode-on embed,
+html.smart-light-mode-on object,
+html.smart-light-mode-on picture,
+html.smart-light-mode-on [style*="background-image"]:empty,
+html.smart-light-mode-on [style*="background: url"]:empty,
+html.smart-light-mode-on [style*="background:url"]:empty {
+  filter: invert(100%) hue-rotate(180deg) contrast(110%) brightness(98%) !important;
+}
+
+html.smart-light-mode-on img img,
+html.smart-light-mode-on video video,
+html.smart-light-mode-on [style*="background-image"] img,
+html.smart-light-mode-on [style*="background-image"] video {
+  filter: none !important;
+}
+
+html.smart-light-mode-on [class*="avatar"],
+html.smart-light-mode-on [class*="emoji"],
+html.smart-light-mode-on [role="img"] {
+  filter: invert(100%) hue-rotate(180deg) !important;
+}
+
+/* Preserve colored badges, star icons, and action buttons in Light Inversion */
+html.smart-light-mode-on [class*="star"],
+html.smart-light-mode-on [class*="btn-success"],
+html.smart-light-mode-on [class*="btn-primary"],
+html.smart-light-mode-on [class*="badge"],
+html.smart-light-mode-on [class*="tag"] {
+  filter: invert(100%) hue-rotate(180deg) !important;
+}
+
+html.smart-light-mode-on *:not([class*="fn-set"]):not([id*="smart-dark-mode"]) {
+  text-shadow: none !important;
+}
+
+/* Modal Host Inversion Protection in Light Inversion - Counter-inverts modal */
+html.smart-light-mode-on #smart-dark-mode-modal-host {
+  filter: invert(100%) hue-rotate(180deg) contrast(110%) brightness(98%) !important;
+}
+

@@ -1,0 +1,63 @@
+{
+  "manifest_version": 3,
+  "name": "Dark Theme",
+  "version": "1.0.0",
+  "description": "Enable dark mode on any website with seamless browser and system theme synchronization.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "dark-theme@antigravity.extensions",
+      "strict_min_version": "120.0"
+    }
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "Dark Theme (Click to toggle)"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "scripts": ["background/background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content/page.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": ["<all_urls>"],
+      "css": ["content/dark-theme.css"],
+      "js": ["content/content.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/*",
+        "content/page.js"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

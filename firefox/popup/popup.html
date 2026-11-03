@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="fn-set fn-dark" id="fnSetRoot">
+    <!-- Backdrop layer -->
+    <div class="fn-set__layer" id="fnSetLayer"></div>
+
+    <div class="fn-set__modal">
+      <!-- Header Action Buttons (Refresh + Close) -->
+      <div class="fn-set__header-actions">
+        <!-- Refresh Button -->
+        <button type="button" class="fn-set__btn-action" id="btnRefresh" aria-label="Reset to original site theme" title="Reset to original theme">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+
+        <!-- Close Button -->
+        <button type="button" class="fn-set__btn-action fn-set__close" id="btnClose" aria-label="Close" title="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="fn-set__content">
+        <h1 class="fn-set__title">Settings</h1>
+
+        <div class="fn-set__row">
+          <!-- Theme Radiogroup -->
+          <div class="fn-set__group" role="radiogroup" aria-label="Theme">
+            
+            <!-- Auto / Match System -->
+            <button type="button" class="fn-set__theme fn-set__theme--auto" id="themeAuto" title="Match system" aria-label="Match system">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+            </button>
+
+            <!-- Light Mode -->
+            <button type="button" class="fn-set__theme fn-set__theme--light" id="themeLight" title="Light" aria-label="Light">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+              </svg>
+            </button>
+
+            <!-- Dark Mode -->
+            <button type="button" class="fn-set__theme fn-set__theme--dark fn-set__theme--on" id="themeDark" title="Dark" aria-label="Dark">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

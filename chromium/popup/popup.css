@@ -1,0 +1,187 @@
+/* ── Popup Container and Overlay ── */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 300px;
+  height: 180px;
+  background: transparent;
+  overflow: hidden;
+}
+
+.fn-set {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+}
+.fn-set__layer {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+/* ── Modal Body ── */
+.fn-set__modal {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  background: #ffffff;
+  overflow: hidden;
+  box-sizing: border-box;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.16);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+.fn-dark .fn-set__modal {
+  background: #1c1c1e;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+/* ── Header Actions (Refresh + Close) ── */
+.fn-set__header-actions {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 10;
+}
+.fn-set__btn-action {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #121212;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  transition: background 0.15s ease, transform 0.15s ease, color 0.15s ease;
+}
+.fn-dark .fn-set__btn-action {
+  color: #fefefe;
+}
+.fn-set__btn-action:hover {
+  background: rgba(127, 127, 127, 0.16);
+  transform: scale(1.08);
+}
+.fn-set__btn-action:active {
+  transform: scale(0.94);
+}
+.fn-set__btn-action.is-spinning svg {
+  animation: fn-spin 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes fn-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-360deg); }
+}
+
+/* ── Content & Title ── */
+.fn-set__content {
+  padding: 28px 30px 24px;
+}
+.fn-set__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: #121212;
+}
+.fn-dark .fn-set__title {
+  color: #fefefe;
+}
+
+/* ── Row ── */
+.fn-set__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 22px;
+}
+.fn-set__group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* ── Circles (Theme Buttons) ── */
+.fn-set__theme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid #d7d7db;
+  border-radius: 50%;
+  background: #f2f2f7;
+  color: #121212;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: box-shadow 0.2s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.fn-set__theme--auto {
+  background: #f2f2f7;
+  color: #121212;
+}
+.fn-set__theme--light {
+  background: #f2f2f7;
+  color: #121212;
+}
+.fn-set__theme--dark {
+  background: #2c2c2e;
+  border-color: transparent;
+  color: #f2f2f7;
+}
+
+/* Dark Modal Button Styles */
+.fn-dark .fn-set__theme {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+.fn-dark .fn-set__theme--auto {
+  background: #2c2c2e;
+  color: #fefefe;
+}
+.fn-dark .fn-set__theme--light {
+  background: #2c2c2e;
+  color: #fefefe;
+}
+.fn-dark .fn-set__theme--dark {
+  background: #2c2c2e;
+  color: #fefefe;
+}
+
+/* ── Active Selection Ring (#007AFF) ── */
+.fn-set__theme--on {
+  border-color: transparent !important;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #007aff !important;
+  color: #007aff !important;
+}
+.fn-dark .fn-set__theme--on {
+  box-shadow: 0 0 0 2px #1c1c1e, 0 0 0 4px #007aff !important;
+  color: #007aff !important;
+}
+
+/* SVG icons inside buttons */
+.fn-set__theme svg {
+  width: 20px;
+  height: 20px;
+  opacity: 0.75;
+}
+.fn-set__theme:hover svg,
+.fn-set__theme--on svg {
+  opacity: 1;
+}
