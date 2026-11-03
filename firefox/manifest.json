@@ -5,7 +5,7 @@
   "description": "Enable dark mode on any website with seamless browser and system theme synchronization.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "dark-theme@antigravity.extensions",
+      "id": "dark-theme@tkno",
       "strict_min_version": "120.0"
     }
   },

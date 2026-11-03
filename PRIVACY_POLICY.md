@@ -46,7 +46,7 @@ Dark Theme adheres to the principle of least privilege and requests only the min
 **D. Host Permissions (`<all_urls>`)**
 - **Purpose:** Enables the extension to apply dark mode, detect native frameworks, and parse media queries across all websites you choose to browse.
 
-**E. Browser Specific Settings (Firefox Gecko ID: `dark-theme@antigravity.extensions`)**
+**E. Browser Specific Settings (Firefox Gecko ID: `dark-theme@tkno`)**
 - **Purpose:** Required by Mozilla Firefox for extension identification, event script execution, and Manifest V3 compatibility (Firefox 120+).
 
 
@@ -141,7 +141,7 @@ If you have any questions, suggestions, or concerns regarding this Privacy Polic
 **د. أذونات النطاقات المضيفة (`<all_urls>`)**
 * **الغرض:** تمكين الإضافة من تطبيق الوضع الليلي وفحص الثيمات الأصلية على أي موقع ويب تقوم بتصفحه.
 
-**هـ. إعدادات فايرفوكس الخاصة (Gecko ID: `dark-theme@antigravity.extensions`)**
+**هـ. إعدادات فايرفوكس الخاصة (Gecko ID: `dark-theme@tkno`)**
 * **الغرض:** مطلوب من قبل متصفح Mozilla Firefox لتعريف الإضافة وضمان توافقيتها مع مواصفات Manifest V3 (إصدار 120 فما فوق).
 
 
