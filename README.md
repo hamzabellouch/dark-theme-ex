@@ -1,4 +1,4 @@
-# Dark Theme 🌙
+# Dark Theme
 
 A professional, high-performance browser extension that enables dark mode across any website, featuring an Apple-inspired draggable settings modal and an intelligent **Native-First Theme Engine**—with seamless system theme synchronization, zero flash of white, isolated Shadow DOM styling, and comprehensive cross-browser support.
 
