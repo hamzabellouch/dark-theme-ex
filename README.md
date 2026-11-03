@@ -2,6 +2,8 @@
 
 A professional, high-performance browser extension that enables dark mode across any website, featuring an Apple-inspired draggable settings modal and an intelligent **Native-First Theme Engine**—with seamless system theme synchronization, zero flash of white, isolated Shadow DOM styling, and comprehensive cross-browser support.
 
+<img width="2752" height="1536" alt="dark-theme" src="https://github.com/user-attachments/assets/4690e58e-1d98-408c-832d-decef54926aa" />
+
 Compatible with all major browsers: **Chrome, Brave, Edge, Opera, Vivaldi (Chromium-based)** and **Mozilla Firefox**.
 
 
