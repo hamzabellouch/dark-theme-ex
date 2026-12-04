@@ -17,23 +17,39 @@
   let siteNativeSupportConfirmed = null; // null | true | false
   let isApplyingTheme = false;
   let appliedNativeMode = null; // 'native-dark' | 'native-light' | 'fallback-dark' | 'fallback-light' | null
+  let lastRequestedMode = null;
+  let pendingCorsCount = 0;
 
-  // Initial page snapshot to restore original theme on Refresh
+  // Initial page snapshot to restore original theme on Refresh / Original mode
   let initialPageSnapshot = null;
+  let hasExtensionModifiedPage = false;
 
-  function getCookieValue(name) {
+  function getRawCookieValue(name) {
     try {
       const match = document.cookie.match(new RegExp('(^|;\\s*)' + name + '=([^;]*)'));
-      return match ? decodeURIComponent(match[2]) : null;
+      return match ? match[2] : null;
     } catch (e) {
       return null;
     }
   }
 
-  function captureInitialState() {
-    if (initialPageSnapshot) return;
+  function getCookieValue(name) {
+    const raw = getRawCookieValue(name);
+    if (raw === null) return null;
+    try {
+      return decodeURIComponent(raw);
+    } catch (e) {
+      return raw;
+    }
+  }
+
+  function captureInitialState(forceRefresh = false) {
+    if (initialPageSnapshot && !forceRefresh) return;
+    if (hasExtensionModifiedPage) return;
     const html = document.documentElement;
     if (!html) return;
+
+    const prevVisualMode = initialPageSnapshot ? initialPageSnapshot.initialVisualMode : null;
 
     initialPageSnapshot = {
       htmlClassName: html.className || '',
@@ -48,12 +64,25 @@
         'data-mui-color-scheme': html.getAttribute('data-mui-color-scheme'),
         'color-scheme': html.style.colorScheme || ''
       },
+      metaColorScheme: (() => {
+        const m = document.querySelector('meta[name="color-scheme"]');
+        return m ? m.getAttribute('content') : null;
+      })(),
+      themeLinkStates: Array.from(document.querySelectorAll('link[data-color-theme]')).map((link) => ({
+        link,
+        disabled: link.disabled,
+        href: link.getAttribute('href')
+      })),
       bodyClassName: document.body ? document.body.className : '',
-      initialVisualMode: null,
-      cookieTheme: getCookieValue('li_theme'),
-      cookiePref: getCookieValue('PREF'),
+      initialVisualMode: prevVisualMode,
+      cookieTheme: getRawCookieValue('li_theme'),
+      cookiePref: getRawCookieValue('PREF'),
       localStorage: {}
     };
+
+    if (initialPageSnapshot.initialVisualMode === null && document.body) {
+      initialPageSnapshot.initialVisualMode = isPageVisuallyDark() ? 'on' : 'off';
+    }
 
     try {
       const keys = [
@@ -70,10 +99,8 @@
   // Capture immediately upon script injection
   captureInitialState();
 
-  // Reset website to its genuine initial theme
-  function resetToOriginalTheme() {
-    enableTransition();
-
+  // Restore website to its genuine initial theme without modifying storage
+  function restoreOriginalPageState() {
     const root = document.documentElement;
     if (root) {
       root.classList.remove('smart-dark-mode-on', 'smart-dark-mode-auto', 'smart-light-mode-on');
@@ -102,6 +129,22 @@
         document.body.className = initialPageSnapshot.bodyClassName;
       }
 
+      const metaCs = document.querySelector('meta[name="color-scheme"]');
+      if (metaCs) {
+        if (initialPageSnapshot.metaColorScheme !== null && initialPageSnapshot.metaColorScheme !== undefined) {
+          metaCs.setAttribute('content', initialPageSnapshot.metaColorScheme);
+        }
+      }
+
+      if (Array.isArray(initialPageSnapshot.themeLinkStates)) {
+        for (let i = 0; i < initialPageSnapshot.themeLinkStates.length; i++) {
+          const item = initialPageSnapshot.themeLinkStates[i];
+          if (item && item.link) {
+            item.link.disabled = item.disabled;
+          }
+        }
+      }
+
       try {
         for (const [k, val] of Object.entries(initialPageSnapshot.localStorage)) {
           if (val !== null) {
@@ -113,17 +156,18 @@
         window.dispatchEvent(new StorageEvent('storage', { key: 'theme' }));
       } catch (e) {}
 
+      const secureFlag = location.protocol === 'https:' ? '; Secure' : '';
       if (initialPageSnapshot.cookieTheme) {
         try {
           const domain = location.hostname.includes('linkedin.com') ? '.linkedin.com' : location.hostname;
-          document.cookie = `li_theme=${initialPageSnapshot.cookieTheme}; path=/; domain=${domain}; max-age=31536000; SameSite=Lax`;
+          document.cookie = `li_theme=${initialPageSnapshot.cookieTheme}; path=/; domain=${domain}; max-age=31536000; SameSite=Lax${secureFlag}`;
         } catch (e) {}
       }
 
       if (initialPageSnapshot.cookiePref) {
         try {
           const domain = location.hostname.includes('youtube.com') ? '.youtube.com' : location.hostname;
-          document.cookie = `PREF=${initialPageSnapshot.cookiePref}; path=/; domain=${domain}; max-age=31536000; SameSite=Lax`;
+          document.cookie = `PREF=${initialPageSnapshot.cookiePref}; path=/; domain=${domain}; max-age=31536000; SameSite=Lax${secureFlag}`;
         } catch (e) {}
       }
 
@@ -139,14 +183,21 @@
       cleanupInertNativeAttributes();
     }
 
-    // Clear per-site preference and record in disabledSites so site remains in original untouched state
+    appliedNativeMode = null;
+    hasExtensionModifiedPage = false;
+  }
+
+  // Reset website to its genuine initial theme and persist Original mode
+  function resetToOriginalTheme() {
+    enableTransition();
+    restoreOriginalPageState();
+
+    // Record site as original so it remains in its original untouched state
     chrome.storage.local.get(['siteModes', 'disabledSites'], (res) => {
       const siteModes = res.siteModes || {};
-      delete siteModes[HOSTNAME];
-      const disabledSites = Array.isArray(res.disabledSites) ? res.disabledSites : [];
-      if (!disabledSites.includes(HOSTNAME)) {
-        disabledSites.push(HOSTNAME);
-      }
+      siteModes[HOSTNAME] = 'original';
+      let disabledSites = Array.isArray(res.disabledSites) ? res.disabledSites : [];
+      disabledSites = disabledSites.filter((h) => h !== HOSTNAME);
       chrome.storage.local.set({ siteModes, disabledSites }, () => {
         if (isTopWindow && window.__smartDarkUpdateModal) {
           window.__smartDarkUpdateModal();
@@ -352,6 +403,52 @@
     return analyzePageVisualState().isDark;
   }
 
+  function detectCSSFeaturesInText(txt, features) {
+    if (!txt) return false;
+    let found = false;
+    if (/prefers-color-scheme\s*:\s*(dark|light)/i.test(txt)) {
+      features.hasDarkMediaQuery = true;
+      found = true;
+    }
+    if (/html\.dark\b|\.dark\b/i.test(txt)) {
+      features.hasDarkClass = true;
+      found = true;
+    }
+    if (/\[data-theme\s*=\s*["']?dark["']?\]/i.test(txt)) {
+      features.hasDataThemeDark = true;
+      found = true;
+    }
+    if (/\[data-bs-theme\s*=\s*["']?dark["']?\]/i.test(txt)) {
+      features.hasDataBsThemeDark = true;
+      found = true;
+    }
+    if (/\[data-color-mode\s*=\s*["']?dark["']?\]/i.test(txt)) {
+      features.hasColorModeDark = true;
+      found = true;
+    }
+    if (/\[data-mantine-color-scheme\s*=\s*["']?dark["']?\]/i.test(txt)) {
+      features.hasMantineDark = true;
+      found = true;
+    }
+    if (/\[data-mui-color-scheme\s*=\s*["']?dark["']?\]/i.test(txt)) {
+      features.hasMuiDark = true;
+      found = true;
+    }
+    if (/html\[dark\]|\.theme-dark\b|\.dark-theme\b|theme--mercado-dark/i.test(txt)) {
+      features.hasThemeDarkClass = true;
+      found = true;
+    }
+    if (/skin-theme-clientpref-night/i.test(txt)) {
+      features.hasWikipediaNight = true;
+      found = true;
+    }
+    if (/light-dark\s*\(/i.test(txt)) {
+      features.hasColorSchemeMeta = true;
+      found = true;
+    }
+    return found;
+  }
+
   // Scan stylesheets and style tags for supported native dark selectors & media queries
   function getSiteCSSFeatures() {
     if (siteCSSFeaturesCache !== null) return siteCSSFeaturesCache;
@@ -366,12 +463,26 @@
       hasThemeDarkClass: false,
       hasWikipediaNight: false,
       hasDarkMediaQuery: false,
-      hasThemeLinks: false
+      hasThemeLinks: false,
+      hasColorSchemeMeta: false
     };
 
     try {
       if (document.querySelector('link[data-color-theme], link[rel="stylesheet"][media*="prefers-color-scheme"]')) {
         features.hasThemeLinks = true;
+      }
+
+      const metaCs = document.querySelector('meta[name="color-scheme"]');
+      if (metaCs) {
+        const content = (metaCs.getAttribute('content') || '').toLowerCase();
+        if (content.includes('light') && content.includes('dark')) {
+          features.hasColorSchemeMeta = true;
+        }
+      }
+
+      const rootCs = document.documentElement ? window.getComputedStyle(document.documentElement).colorScheme : '';
+      if (rootCs && rootCs.includes('light') && rootCs.includes('dark')) {
+        features.hasColorSchemeMeta = true;
       }
 
       for (let i = 0; i < document.styleSheets.length; i++) {
@@ -381,7 +492,7 @@
           if (!rules) continue;
           for (let j = 0; j < rules.length; j++) {
             const rule = rules[j];
-            if (rule.type === CSSRule.MEDIA_RULE && rule.media && rule.media.mediaText.includes('prefers-color-scheme: dark')) {
+            if (rule.type === CSSRule.MEDIA_RULE && rule.media && /prefers-color-scheme\s*:\s*(dark|light)/i.test(rule.media.mediaText)) {
               features.hasDarkMediaQuery = true;
             }
             if (rule.selectorText) {
@@ -403,16 +514,11 @@
 
       const styleTags = document.querySelectorAll('style');
       for (let i = 0; i < styleTags.length; i++) {
-        const txt = styleTags[i].textContent || '';
-        if (txt.includes('prefers-color-scheme: dark')) features.hasDarkMediaQuery = true;
-        if (txt.includes('.dark') || txt.includes('html.dark')) features.hasDarkClass = true;
-        if (txt.includes('[data-theme="dark"]')) features.hasDataThemeDark = true;
-        if (txt.includes('[data-bs-theme="dark"]')) features.hasDataBsThemeDark = true;
-        if (txt.includes('[data-color-mode="dark"]')) features.hasColorModeDark = true;
+        detectCSSFeaturesInText(styleTags[i].textContent || '', features);
       }
     } catch (e) {}
 
-    if (document.readyState === 'complete') {
+    if (document.readyState === 'complete' && pendingCorsCount === 0) {
       siteCSSFeaturesCache = features;
     }
     return features;
@@ -446,6 +552,10 @@
     }
   }
 
+  const TOGGLE_WORDS = /(dark|night|light|theme|colou?r[-_ ]?(mode|scheme)|appearance|moon|sun)/i;
+  const TOGGLE_BAD = /lightbox|highlight|flashlight|spotlight|delight|lightning|sunday|sunrise|sunset|moonlight|samsung/i;
+  const TOGGLE_STRONG = /theme|dark.?mode|light.?mode|color.?mode|colour.?mode|color.?scheme|appearance|night.?mode|dark.?theme|light.?theme/i;
+
   // Analyze element attributes to identify theme buttons/toggles
   function getElementThemeInfo(el) {
     const ariaLabel = (el.getAttribute('aria-label') || '').toLowerCase();
@@ -455,10 +565,14 @@
     const text = (el.innerText || el.textContent || '').slice(0, 40).toLowerCase();
 
     const combined = `${ariaLabel} ${title} ${id} ${className} ${text}`;
-    const hasThemeWord = /theme|color-mode|color-scheme|appearance|night-mode|day-mode/.test(combined);
-    const hasSunOrMoon = /sun|moon|eclipse/.test(combined);
-    const hasDarkWord = /dark|night/.test(combined);
-    const hasLightWord = /light|day|sun/.test(combined);
+    if (TOGGLE_BAD.test(combined)) {
+      return { isThemeRelated: false, isDedicatedDark: false, isDedicatedLight: false, isToggleSwitch: false };
+    }
+
+    const hasThemeWord = /theme|color[-_]?mode|color[-_]?scheme|appearance|night[-_]?mode|day[-_]?mode/.test(combined);
+    const hasSunOrMoon = /(?:^|[^a-z])(sun|moon|eclipse)(?:[^a-z]|$)|(?:sun|moon)(?:icon|btn|button|toggle|switch|mode)/.test(combined);
+    const hasDarkWord = /(?:^|[^a-z])(dark|night)(?:[^a-z]|$)|(?:dark|night)(?:mode|theme|icon|btn|button|toggle|switch)/.test(combined);
+    const hasLightWord = /(?:^|[^a-z])(light|day|sun)(?:[^a-z]|$)|(?:light|day|sun)(?:mode|theme|icon|btn|button|toggle|switch)/.test(combined);
 
     let svgMoon = false;
     let svgSun = false;
@@ -544,7 +658,8 @@
       css.hasThemeDarkClass ||
       css.hasWikipediaNight ||
       css.hasDarkMediaQuery ||
-      css.hasThemeLinks
+      css.hasThemeLinks ||
+      css.hasColorSchemeMeta
     ) {
       siteNativeSupportConfirmed = true;
       return true;
@@ -623,23 +738,46 @@
     const node = sheet.ownerNode;
     if (!node || !sheet.href || corsRequestedNodes.has(node) || !/^https?:/.test(sheet.href)) return;
     corsRequestedNodes.add(node);
+    pendingCorsCount++;
 
     let res;
     try {
       res = await chrome.runtime.sendMessage({ type: 'fetchCSS', url: sheet.href });
     } catch (e) {
+      corsRequestedNodes.delete(node);
+      pendingCorsCount = Math.max(0, pendingCorsCount - 1);
       return;
     }
 
-    if (!res || !res.ok || !/prefers-color-scheme/i.test(res.text)) return;
-    const st = document.createElement('style');
-    st.setAttribute('data-dark-theme', 'cors-rewritten');
-    const swapped = (targetScheme === 'dark' || targetScheme === 'light') ? swapMediaQuery(res.text, targetScheme) : res.text;
-    st.textContent = absolutizeUrls(swapped, res.url || sheet.href);
-    node.after(st);
     try {
-      sheet.disabled = true;
-    } catch (e) {}
+      if (!res || !res.ok || !res.text) {
+        corsRequestedNodes.delete(node);
+        return;
+      }
+
+      const corsFeatures = {};
+      if (detectCSSFeaturesInText(res.text, corsFeatures)) {
+        siteNativeSupportConfirmed = true;
+        siteCSSFeaturesCache = null;
+      }
+
+      if (!/prefers-color-scheme/i.test(res.text)) return;
+
+      const effectiveScheme = activeStylesheetScheme || targetScheme;
+      const st = document.createElement('style');
+      st.setAttribute('data-dark-theme', 'cors-rewritten');
+      const swapped = (effectiveScheme === 'dark' || effectiveScheme === 'light') ? swapMediaQuery(res.text, effectiveScheme) : res.text;
+      st.textContent = absolutizeUrls(swapped, res.url || sheet.href);
+      node.after(st);
+      try {
+        sheet.disabled = true;
+      } catch (e) {}
+    } finally {
+      pendingCorsCount = Math.max(0, pendingCorsCount - 1);
+      if (pendingCorsCount === 0 && lastRequestedMode !== null) {
+        applyTheme(lastRequestedMode);
+      }
+    }
   }
 
   function processStyleSheet(sheet, targetScheme) {
@@ -693,6 +831,7 @@
       for (let j = 0; j < added.length; j++) {
         const node = added[j];
         if (node.nodeType === 1 && (node.tagName === 'LINK' || node.tagName === 'STYLE')) {
+          siteCSSFeaturesCache = null;
           scheduleSheetProcess();
           return;
         }
@@ -798,9 +937,6 @@
   // ========================================================
   // Smart Site Toggle Candidate Scoring & Dropdown Picker (from theme-switcher)
   // ========================================================
-  const TOGGLE_WORDS = /(dark|night|light|theme|colou?r[-_ ]?(mode|scheme)|appearance|moon|sun)/i;
-  const TOGGLE_BAD = /lightbox|highlight|flashlight|spotlight|delight|lightning|sunday|sunrise|sunset|moonlight/i;
-  const TOGGLE_STRONG = /theme|dark.?mode|light.?mode|color.?mode|colour.?mode|color.?scheme|appearance|night.?mode|dark.?theme|light.?theme/i;
 
   function isCandidateVisible(el) {
     try {
@@ -858,9 +994,9 @@
         return true;
       }
 
-      // 2. Dedicated theme buttons (e.g. Sun or Moon button)
+      // 2. Dedicated theme buttons (e.g. Sun or Moon button) or <select> theme pickers
       const elements = document.querySelectorAll(
-        'button, [role="button"], input[type="checkbox"], [role="switch"], a[role="button"], select.theme-select'
+        'button, [role="button"], input[type="checkbox"], [role="switch"], a[role="button"], select'
       );
 
       for (let i = 0; i < elements.length; i++) {
@@ -868,6 +1004,22 @@
         if (!isElementClickable(el)) continue;
         const info = getElementThemeInfo(el);
         if (!info.isThemeRelated) continue;
+
+        if (el.tagName === 'SELECT') {
+          const optRegex = targetTheme === 'dark' ? /\b(dark|night)\b/i : /\b(light|day)\b/i;
+          for (let j = 0; j < el.options.length; j++) {
+            const opt = el.options[j];
+            if (optRegex.test(opt.value + ' ' + opt.textContent)) {
+              if (el.value !== opt.value) {
+                el.value = opt.value;
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+              return true;
+            }
+          }
+          continue;
+        }
 
         if (targetTheme === 'dark' && info.isDedicatedDark) {
           safeClick(el);
@@ -1138,11 +1290,15 @@
     html.setAttribute('data-theme', 'dark');
     html.setAttribute('data-bs-theme', 'dark');
     html.setAttribute('data-color-mode', 'dark');
-    html.setAttribute('data-dark-theme', 'dark');
-    html.removeAttribute('data-light-theme');
+    html.setAttribute('data-dark-theme', html.getAttribute('data-dark-theme') || 'dark');
     html.setAttribute('data-mantine-color-scheme', 'dark');
     html.setAttribute('data-mui-color-scheme', 'dark');
     html.style.colorScheme = 'dark';
+
+    const metaCs = document.querySelector('meta[name="color-scheme"]');
+    if (metaCs) {
+      metaCs.setAttribute('content', 'dark');
+    }
 
     if (document.body) {
       document.body.classList.add('theme-dark', 'chakra-ui-dark');
@@ -1202,11 +1358,15 @@
     html.setAttribute('data-theme', 'light');
     html.setAttribute('data-bs-theme', 'light');
     html.setAttribute('data-color-mode', 'light');
-    html.setAttribute('data-light-theme', 'light');
-    html.removeAttribute('data-dark-theme');
+    html.setAttribute('data-light-theme', html.getAttribute('data-light-theme') || 'light');
     html.setAttribute('data-mantine-color-scheme', 'light');
     html.setAttribute('data-mui-color-scheme', 'light');
     html.style.colorScheme = 'light';
+
+    const metaCs = document.querySelector('meta[name="color-scheme"]');
+    if (metaCs) {
+      metaCs.setAttribute('content', 'light');
+    }
 
     if (document.body) {
       document.body.classList.remove('theme-dark', 'chakra-ui-dark');
@@ -1267,11 +1427,32 @@
   function applyTheme(effectiveMode) {
     if (!document.documentElement || isApplyingTheme) return;
     isApplyingTheme = true;
+    lastRequestedMode = effectiveMode;
 
     try {
       const root = document.documentElement;
-      const isSystemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const activeMode = effectiveMode === 'auto' ? (isSystemDark ? 'on' : 'off') : effectiveMode;
+
+      // Original mode: leave untouched if not modified, or restore original state if previously modified
+      if (effectiveMode === 'original' || effectiveMode === 'auto') {
+        const wasModified = hasExtensionModifiedPage ||
+          appliedNativeMode !== null ||
+          root.classList.contains('smart-dark-mode-on') ||
+          root.classList.contains('smart-dark-mode-auto') ||
+          root.classList.contains('smart-light-mode-on') ||
+          root.hasAttribute('data-dark-theme-scheme');
+        if (wasModified) {
+          restoreOriginalPageState();
+        }
+        return;
+      }
+
+      // Refresh snapshot right before the extension modifies the page for the first time
+      if (!hasExtensionModifiedPage) {
+        captureInitialState(true);
+        hasExtensionModifiedPage = true;
+      }
+
+      const activeMode = effectiveMode;
 
       // Always remove extension filter classes and fallback bg flag first
       root.classList.remove('smart-dark-mode-on', 'smart-dark-mode-auto', 'smart-light-mode-on');
@@ -1281,6 +1462,12 @@
       if (effectiveMode === 'auto') {
         notifyMainWorld('auto');
         processAllStylesheets('auto');
+        if (initialPageSnapshot && initialPageSnapshot.metaColorScheme !== undefined) {
+          const metaCs = document.querySelector('meta[name="color-scheme"]');
+          if (metaCs && initialPageSnapshot.metaColorScheme !== null) {
+            metaCs.setAttribute('content', initialPageSnapshot.metaColorScheme);
+          }
+        }
       } else if (activeMode === 'on') {
         notifyMainWorld('dark');
         processAllStylesheets('dark');
@@ -1325,6 +1512,10 @@
         }
 
         // 4. Truly unsupported website: apply comfortable fallback filter
+        // Defer fallback inversion until DOM/body and cross-origin stylesheets are ready
+        if ((document.readyState === 'loading' && !document.body) || pendingCorsCount > 0) {
+          return;
+        }
         cleanupInertNativeAttributes();
         const rootBg = window.getComputedStyle(root).backgroundColor;
         if (!rootBg || /rgba\(\s*0,\s*0,\s*0,\s*0\s*\)|transparent/.test(rootBg)) {
@@ -1367,6 +1558,10 @@
         }
 
         // 4. Truly dark-only website (Steam, Spotify): apply fallback light filter
+        // Defer fallback inversion until DOM/body and cross-origin stylesheets are ready
+        if ((document.readyState === 'loading' && !document.body) || pendingCorsCount > 0) {
+          return;
+        }
         applyLightVariablesOverride(false);
         const rootBg = window.getComputedStyle(root).backgroundColor;
         if (!rootBg || /rgba\(\s*0,\s*0,\s*0,\s*0\s*\)|transparent/.test(rootBg)) {
@@ -1392,10 +1587,11 @@
     chrome.storage.local.get(['mode', 'siteModes', 'disabledSites'], (res) => {
       const disabledSites = Array.isArray(res.disabledSites) ? res.disabledSites : [];
       if (disabledSites.includes(HOSTNAME)) {
-        return; // Website was explicitly reset to original theme
+        applyTheme('original');
+        return;
       }
       const siteModes = res.siteModes || {};
-      const effectiveMode = siteModes[HOSTNAME] || res.mode || 'auto';
+      const effectiveMode = siteModes[HOSTNAME] || res.mode || 'original';
       applyTheme(effectiveMode);
     });
   }
@@ -1408,46 +1604,32 @@
           const disabledSites = Array.isArray(res.disabledSites) ? res.disabledSites : [];
           if (disabledSites.includes(HOSTNAME)) return;
           const siteModes = res.siteModes || {};
-          const effectiveMode = siteModes[HOSTNAME] || res.mode || 'auto';
+          const effectiveMode = siteModes[HOSTNAME] || res.mode || 'original';
           applyTheme(effectiveMode);
         });
       }, 100);
     };
 
     window.addEventListener('popstate', handleRouteChange);
+    // Receive pushState/replaceState notifications from MAIN world (content/page.js)
+    window.addEventListener('__dark_theme_route_change', handleRouteChange);
+  }
 
-    const originalPushState = history.pushState;
-    if (originalPushState) {
-      history.pushState = function (...args) {
-        originalPushState.apply(this, args);
-        handleRouteChange();
-      };
+  function updateSnapshotDOM() {
+    if (!hasExtensionModifiedPage) {
+      captureInitialState(true);
     }
+  }
 
-    const originalReplaceState = history.replaceState;
-    if (originalReplaceState) {
-      history.replaceState = function (...args) {
-        originalReplaceState.apply(this, args);
-        handleRouteChange();
-      };
-    }
+  // Capture initial DOM snapshot before applying any theme changes
+  if (document.readyState !== 'loading') {
+    updateSnapshotDOM();
+    preserveDarkElements();
   }
 
   // Initial apply & lifecycle listeners
   updateTheme();
   setupSPARouteListener();
-
-  function updateSnapshotDOM() {
-    captureInitialState();
-    if (initialPageSnapshot) {
-      if (document.body && !initialPageSnapshot.bodyClassName) {
-        initialPageSnapshot.bodyClassName = document.body.className || '';
-      }
-      if (initialPageSnapshot.initialVisualMode === null) {
-        initialPageSnapshot.initialVisualMode = isPageVisuallyDark() ? 'on' : 'off';
-      }
-    }
-  }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
@@ -1455,9 +1637,6 @@
       preserveDarkElements();
       updateTheme();
     });
-  } else {
-    updateSnapshotDOM();
-    preserveDarkElements();
   }
 
   window.addEventListener('load', () => {
@@ -1485,9 +1664,18 @@
     });
   }
 
-  // Listen for storage changes
+  // Listen for storage changes relevant to this tab's hostname or global mode
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === 'local') {
+    if (areaName !== 'local') return;
+    const modeChanged = Boolean(changes.mode);
+    const siteModeChanged = Boolean(changes.siteModes) &&
+      ((changes.siteModes.oldValue && changes.siteModes.oldValue[HOSTNAME]) !==
+       (changes.siteModes.newValue && changes.siteModes.newValue[HOSTNAME]));
+    const disabledChanged = Boolean(changes.disabledSites) &&
+      ((Array.isArray(changes.disabledSites.oldValue) && changes.disabledSites.oldValue.includes(HOSTNAME)) !==
+       (Array.isArray(changes.disabledSites.newValue) && changes.disabledSites.newValue.includes(HOSTNAME)));
+
+    if (modeChanged || siteModeChanged || disabledChanged) {
       enableTransition();
       updateTheme();
       if (isTopWindow && window.__smartDarkUpdateModal) {
@@ -1753,8 +1941,8 @@
 
           <div class="fn-set__row">
             <div class="fn-set__group" role="radiogroup" aria-label="Theme">
-              <!-- Auto -->
-              <button type="button" class="fn-set__theme fn-set__theme--auto" id="themeAuto" title="Match system">
+              <!-- Original -->
+              <button type="button" class="fn-set__theme fn-set__theme--auto" id="themeAuto" title="Original" aria-label="Original">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="2" y="3" width="20" height="14" rx="2"></rect>
                   <line x1="8" y1="21" x2="16" y2="21"></line>
@@ -1846,12 +2034,11 @@
       chrome.storage.local.get(['mode', 'siteModes', 'disabledSites'], (res) => {
         const disabledSites = Array.isArray(res.disabledSites) ? res.disabledSites : [];
         if (disabledSites.includes(HOSTNAME)) {
-          // Site was reset to original theme, clear active selection
-          themeButtons.forEach((b) => b.classList.remove('fn-set__theme--on'));
+          updateModalUI('original');
           return;
         }
         const siteModes = res.siteModes || {};
-        const effectiveMode = siteModes[HOSTNAME] || res.mode || 'auto';
+        const effectiveMode = siteModes[HOSTNAME] || res.mode || 'original';
         updateModalUI(effectiveMode);
       });
     }
@@ -1880,7 +2067,7 @@
     // Theme clicks
     themeAuto.addEventListener('click', (e) => {
       e.stopPropagation();
-      setSiteMode('auto');
+      setSiteMode('original');
     });
 
     themeLight.addEventListener('click', (e) => {
@@ -2031,7 +2218,7 @@
 
     modal.style.left = '50%';
     modal.style.top = '50%';
-    modal.style.transform = 'translate(-50%, -50%)';
+    modal.style.transform = '';
     modal.classList.remove('is-dragging');
 
     if (window.__smartDarkUpdateModal) {

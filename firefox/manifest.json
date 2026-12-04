@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Dark Theme",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "description": "Enable dark mode on any website with seamless browser and system theme synchronization.",
   "browser_specific_settings": {
     "gecko": {

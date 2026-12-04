@@ -126,4 +126,19 @@
       dispatchToRecord(rec, now);
     }
   });
+
+  // Intercept SPA history navigation in MAIN world and notify content script
+  function wrapHistoryMethod(methodName) {
+    const original = history[methodName];
+    if (typeof original !== 'function') return;
+    history[methodName] = function (...args) {
+      const ret = original.apply(this, args);
+      try {
+        window.dispatchEvent(new CustomEvent('__dark_theme_route_change'));
+      } catch (e) {}
+      return ret;
+    };
+  }
+  wrapHistoryMethod('pushState');
+  wrapHistoryMethod('replaceState');
 })();

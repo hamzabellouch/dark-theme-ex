@@ -54,11 +54,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   chrome.storage.local.get(['mode', 'siteModes', 'disabledSites'], (res) => {
     const disabledSites = Array.isArray(res.disabledSites) ? res.disabledSites : [];
     if (currentHostname && disabledSites.includes(currentHostname)) {
-      themeButtons.forEach((btn) => btn.classList.remove('fn-set__theme--on'));
+      applyThemeUI('original');
       return;
     }
     const siteModes = res.siteModes || {};
-    const effectiveMode = (currentHostname && siteModes[currentHostname]) || res.mode || 'auto';
+    const effectiveMode = (currentHostname && siteModes[currentHostname]) || res.mode || 'original';
     applyThemeUI(effectiveMode);
   });
 
@@ -67,9 +67,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       const disabledSites = Array.isArray(res.disabledSites) ? res.disabledSites : [];
       if (currentHostname && disabledSites.includes(currentHostname)) return;
       const siteModes = res.siteModes || {};
-      const mode = (currentHostname && siteModes[currentHostname]) || res.mode || 'auto';
-      if (mode === 'auto') {
-        applyThemeUI('auto');
+      const mode = (currentHostname && siteModes[currentHostname]) || res.mode || 'original';
+      if (mode === 'original' || mode === 'auto') {
+        applyThemeUI('original');
       }
     });
   });
@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  themeAuto.addEventListener('click', () => setMode('auto'));
+  themeAuto.addEventListener('click', () => setMode('original'));
   themeLight.addEventListener('click', () => setMode('off'));
   themeDark.addEventListener('click', () => setMode('on'));
 
@@ -103,19 +103,22 @@ document.addEventListener('DOMContentLoaded', async () => {
       chrome.storage.local.get(['siteModes', 'disabledSites'], (res) => {
         const siteModes = res.siteModes || {};
         if (currentHostname) {
-          delete siteModes[currentHostname];
+          siteModes[currentHostname] = 'original';
         }
-        const disabledSites = Array.isArray(res.disabledSites) ? res.disabledSites : [];
-        if (currentHostname && !disabledSites.includes(currentHostname)) {
-          disabledSites.push(currentHostname);
+        let disabledSites = Array.isArray(res.disabledSites) ? res.disabledSites : [];
+        if (currentHostname) {
+          disabledSites = disabledSites.filter((h) => h !== currentHostname);
         }
         chrome.storage.local.set({ siteModes, disabledSites }, () => {
           if (activeTabId) {
-            chrome.tabs.sendMessage(activeTabId, { type: 'RESET_THEME' }, (response) => {
-              themeButtons.forEach((btn) => btn.classList.remove('fn-set__theme--on'));
+            chrome.tabs.sendMessage(activeTabId, { type: 'RESET_THEME' }, () => {
+              if (chrome.runtime.lastError) {
+                // Content script may not be injected on this tab
+              }
+              applyThemeUI('original');
             });
           } else {
-            themeButtons.forEach((btn) => btn.classList.remove('fn-set__theme--on'));
+            applyThemeUI('original');
           }
         });
       });

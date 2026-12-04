@@ -3,10 +3,11 @@
  */
 
 chrome.runtime.onInstalled.addListener((details) => {
-  if (details.reason === 'install') {
+  if (details.reason === 'install' || details.reason === 'update') {
     chrome.storage.local.get(['mode', 'disabledSites', 'enabledSites', 'siteModes'], (res) => {
+      const mode = (!res.mode || res.mode === 'auto') ? 'original' : res.mode;
       chrome.storage.local.set({
-        mode: res.mode || 'auto',
+        mode,
         disabledSites: res.disabledSites || [],
         enabledSites: res.enabledSites || [],
         siteModes: res.siteModes || {}
